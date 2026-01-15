@@ -73,5 +73,20 @@ async fn process_language(lang: &str, restricted_hexcodes: &HashSet<String>) -> 
     fs::write(&output_file_path, minified).await?;
 
     println!("  Сохранено в {}", output_file_path);
+
+    let messages_url = format!("{}/{}/messages.json", BASE_URL, lang);
+
+    println!("  Загрузка messages.json для {}...", lang);
+    let messages_response = client.get(&messages_url).send().await?;
+
+    if !messages_response.status().is_success() {
+        anyhow::bail!("HTTP ошибка: {}", messages_response.status());
+    }
+
+    let messages_data = messages_response.text().await?;
+    let messages_path = format!("{}/messages.json", output_lang_dir);
+    fs::write(&messages_path, messages_data).await?;
+    println!("  Сохранено в {}", messages_path);
+
     Ok(())
 }
